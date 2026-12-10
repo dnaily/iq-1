@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Informatics Quest: Level Up Your Logic</title>
+  <!-- Icon Tab sesuai permintaan -->
+  <link rel="icon" type="image/png" href="icon.png" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cinzel (Judul Fantasi) & Plus Jakarta Sans (Teks Materi & Soal) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --gold-light: #fde68a;
+      --gold-main: #f59e0b;
+      --gold-dark: #b45309;
+      --emerald-light: #6ee7b7;
+      --emerald-main: #10b981;
+      --emerald-dark: #047857;
+      --violet-deep: #130924;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input, textarea, select {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #090414;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .font-fantasy {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Kontainer Utama Rasio 16:9 Responsif Full Screen */
+    #game-viewport {
+      position: relative;
+      width: 100vw;
+      height: 56.25vw; /* 16:9 */
+      max-height: 100vh;
+      max-width: 177.78vh; /* 16:9 */
+      background: radial-gradient(circle at 75% 25%, #2c1254 0%, #16092e 55%, #0b041a 100%);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(251, 191, 36, 0.25);
+      overflow: hidden;
+    }
+
+    /* Gambar Peta Latar Belakang (bg.gif) */
+    #map-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Fallback dekoratif jika bg.gif belum tersedia di folder lokal */
+    #fallback-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 20% 80%, rgba(168, 85, 247, 0.28) 0%, transparent 40%),
+        radial-gradient(circle at 75% 30%, rgba(245, 158, 11, 0.22) 0%, transparent 45%),
+        linear-gradient(180deg, #160830 0%, #26104a 50%, #120624 100%);
+    }
+
+    /* Shape Stage Interaktif di Peta */
+    .stage-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 10%;
+      height: 12.5%;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+    }
+
+    /* Ring Shape SVG di setiap pulau */
+    .stage-shape-ring {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid transparent;
+      transition: all 0.35s ease;
+    }
+
+    /* Status 1: Terkunci (Belum terbuka) */
+    .stage-node.state-locked {
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .stage-node.state-locked .stage-shape-ring {
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.45) 0%, rgba(15, 23, 42, 0.72) 100%);
+      border-color: rgba(148, 163, 184, 0.45);
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Status 2: Aktif / Siap Dimainkan */
+    .stage-node.state-active {
+      cursor: pointer;
+      pointer-events: auto;
+      animation: pulseFloat 2.2s infinite ease-in-out;
+    }
+    .stage-node.state-active:hover {
+      transform: translate(-50%, -54%) scale(1.09);
+      filter: brightness(1.12);
+    }
+    .stage-node.state-active .stage-shape-ring {
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.22) 0%, rgba(245, 158, 11, 0.42) 100%);
+      border-color: #fbbf24;
+      box-shadow:
+        0 0 22px rgba(251, 191, 36, 0.85),
+        inset 0 0 16px rgba(253, 230, 138, 0.55);
+    }
+
+    /* Status 3: Sudah Selesai (Berubah Warna Hijau & Tidak Bisa Diklik Lagi) */
+    .stage-node.state-completed {
+      cursor: default;
+      pointer-events: none !important;
+    }
+    .stage-node.state-completed .stage-shape-ring {
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.32) 0%, rgba(5, 150, 105, 0.65) 100%);
+      border-color: #34d399;
+      box-shadow:
+        0 0 20px rgba(16, 185, 129, 0.85),
+        inset 0 0 18px rgba(110, 231, 183, 0.5);
+    }
+
+    @keyframes pulseFloat {
+      0%, 100% {
+        transform: translate(-50%, -50%) scale(1);
+      }
+      50% {
+        transform: translate(-50%, -53%) scale(1.045);
+      }
+    }
+
+    /* Modal Overlay Stage */
+    #stage-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: rgba(10, 4, 24, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2.2%;
+      animation: fadeInModal 0.28s ease-out;
+    }
+
+    #stage-modal.open {
+      display: flex;
+    }
+
+    @keyframes fadeInModal {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* Scrollbar kustom yang rapi di dalam modal */
+    .custom-scroll::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(30, 16, 56, 0.6);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.65);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(251, 191, 36, 0.9);
+    }
+
+    /* Drag & Drop Visuals */
+    .drag-chip {
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .drag-chip:active {
+      cursor: grabbing;
+    }
+    .drag-chip.selected-chip {
+      ring: 2px solid #fbbf24;
+      background-color: rgba(245, 158, 11, 0.3) !important;
+      border-color: #fbbf24 !important;
+      transform: scale(1.02);
+    }
+    .drop-zone.drag-over {
+      border-color: #fbbf24 !important;
+      background-color: rgba(245, 158, 11, 0.18) !important;
+      transform: scale(1.01);
+    }
+
+    /* Toast Notification */
+    #toast-box {
+      position: absolute;
+      bottom: 3%;
+      left: 50%;
+      transform: translateX(-50%) translateY(120%);
+      z-index: 60;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #toast-box.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- Audio BGM (Volume default 40%, loop terus) & Audio Transisi -->
+  <audio id="bgm-audio" src="bgm.mp3" loop preload="auto"></audio>
+  <audio id="transition-audio" src="transition.mp3" preload="auto"></audio>
+
+  <!-- Kontainer Game 16:9 -->
+  <div id="game-viewport">
+    <!-- Lapisan Fallback jika bg.gif tidak ditemukan -->
+    <div id="fallback-backdrop"></div>
+
+    <!-- Gambar Peta Utama -->
+    <img
+      id="map-bg"
+      src="bg.gif"
+      alt="Peta Petualangan Informatics Quest"
+      onerror="this.style.display='none'; document.getElementById('fallback-title').classList.remove('hidden');"
+    />
+
+    <!-- Judul Fallback jika bg.gif belum ada -->
+    <div id="fallback-title" class="hidden absolute top-[18%] right-[6%] z-10 text-right pointer-events-none">
+      <div class="inline-block px-5 py-3 rounded-2xl bg-purple-950/80 border border-amber-400/50 shadow-2xl">
+        <h1 class="font-fantasy text-2xl md:text-4xl font-black text-amber-300 drop-shadow">Informatics Quest</h1>
+        <p class="text-xs md:text-sm text-purple-200 font-semibold tracking-wider uppercase mt-1">Level Up Your Logic</p>
+      </div>
+    </div>
+
+    <!-- HUD Atas Kanan (Info Siswa, Skor, Audio, Layar Penuh) -->
+    <div class="absolute top-[2.2%] right-[2.2%] z-30 flex items-center gap-2 flex-wrap justify-end">
+      <!-- Info Identitas Siswa -->
+      <div id="hud-student" class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/85 border border-amber-400/40 text-amber-100 text-[11px] sm:text-xs shadow-lg backdrop-blur-md">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="hud-student-name" class="font-bold text-amber-300 max-w-[130px] truncate">Siswa</span>
+        <span class="text-slate-400">|</span>
+        <span id="hud-student-class" class="text-purple-200 font-medium">Kelas</span>
+      </div>
+
+      <!-- Progres Stage -->
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/85 border border-purple-400/40 text-white text-[11px] sm:text-xs shadow-lg backdrop-blur-md">
+        <span class="text-amber-300 font-bold">Misi:</span>
+        <span id="hud-progress" class="font-extrabold text-emerald-300">0/8</span>
+      </div>
+
+      <!-- Kontrol Audio BGM (35%-50% default: 40%) -->
+      <button
+        id="btn-audio-toggle"
+        onclick="toggleBGM()"
+        title="Putar / Hentikan Musik Latar (Volume 40%)"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/85 hover:bg-purple-900/90 border border-amber-400/40 text-amber-200 text-[11px] sm:text-xs font-semibold shadow-lg backdrop-blur-md transition cursor-pointer"
+      >
+        <span id="audio-icon">🔊</span>
+        <span id="audio-label" class="hidden sm:inline">BGM 40%</span>
+      </button>
+
+      <!-- Tombol Layar Penuh (Fullscreen 16:9) -->
+      <button
+        id="btn-fullscreen"
+        onclick="toggleFullscreen()"
+        title="Tampilan Layar Penuh"
+        class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-500/90 hover:bg-amber-400 text-slate-950 text-[11px] sm:text-xs font-extrabold shadow-lg transition cursor-pointer"
+      >
+        <span>⛶</span>
+        <span class="hidden md:inline">Full Screen</span>
+      </button>
+    </div>
+
+    <!-- Petunjuk Singkat di Pojok Kanan Bawah -->
+    <div id="map-hint" class="absolute bottom-[2.2%] right-[2.2%] z-20 px-3.5 py-1.5 rounded-full bg-slate-950/80 border border-amber-400/35 text-amber-100 text-[11px] sm:text-xs shadow-lg backdrop-blur-md pointer-events-none">
+      ✨ Klik pulau stage yang menyala emas untuk memulai misi!
+    </div>
+
+    <!-- Layer Shape Stage 1 - 8 di Peta -->
+    <div id="stages-map-layer" class="absolute inset-0 z-10"></div>
+
+    <!-- Modal Konten Stage (1 s.d. 8) -->
+    <div id="stage-modal">
+      <div class="relative w-full h-full max-w-5xl max-h-[92%] bg-gradient-to-b from-[#1e1038] via-[#150a29] to-[#0f061f] border-2 border-amber-400/60 rounded-3xl shadow-[0_0_50px_rgba(245,158,11,0.3)] flex flex-col overflow-hidden text-slate-100">
+        <!-- Header Modal Stage -->
+        <div class="flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-purple-950 via-indigo-950 to-purple-950 border-b border-amber-400/30 shrink-0">
+          <div class="flex items-center gap-3">
+            <div id="modal-stage-badge" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 font-fantasy font-black text-lg flex items-center justify-center shadow-md">
+              1
+            </div>
+            <div>
+              <p id="modal-stage-subtitle" class="text-[11px] uppercase tracking-widest text-amber-300 font-bold">Misi Petualangan</p>
+              <h2 id="modal-stage-title" class="font-fantasy text-base sm:text-xl font-extrabold text-white leading-tight">Judul Stage</h2>
+            </div>
+          </div>
+
+          <button
+            onclick="closeStageModal()"
+            class="px-3.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-rose-600/90 border border-slate-600 hover:border-rose-400 text-xs sm:text-sm font-bold text-slate-200 hover:text-white transition cursor-pointer"
+          >
+            ✕ Kembali ke Peta
+          </button>
+        </div>
+
+        <!-- Body Modal Stage (Scrollable) -->
+        <div id="modal-stage-body" class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-6"></div>
+
+        <!-- Footer Modal Stage -->
+        <div id="modal-stage-footer" class="px-5 py-3 bg-slate-950/85 border-t border-amber-400/25 flex items-center justify-between gap-3 shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- Notifikasi Toast Pengganti alert() -->
+    <div id="toast-box" class="px-5 py-2.5 rounded-2xl bg-slate-900/95 border border-amber-400 text-amber-100 text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2">
+      <span id="toast-icon">ℹ️</span>
+      <span id="toast-text">Pesan</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * KONFIGURASI INTEGRASI GOOGLE SPREADSHEET
+     * =========================================================================
+     * Ganti URL di bawah ini dengan URL Web App Google Apps Script Anda
+     * agar hasil akhir siswa otomatis terkirim dan tersimpan ke Google Sheets.
+     */
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx4jF1NPcRfqFfOBFXAQK4YzY1rRCmMVuaNtBsJTtp38FIkWbESUcCnRXFkAXoDvYzMKA/exec";
+
+    /**
+     * =========================================================================
+     * DATA STAGE & KOORDINAT SHAPE PADA PETA 16:9 (SESUAI bg.gif / bg.jpg)
+     * =========================================================================
+     */
+    const STAGES_META = [
+      { id: 1, title: "Start · Identitas Petualang", shortName: "Start", type: "form", left: 13.25, top: 79 },
+      { id: 2, title: "The Root Hunter · Materi Berpikir Komputasional", shortName: "The Root Hunter", type: "material", left: 33.75, top: 79.5 },
+      { id: 3, title: "Crack The Case · Tantangan Berpikir Komputasional", shortName: "Crack The Case", type: "quiz", left: 54.3, top: 79.5 },
+      { id: 4, title: "The Idea Forge · Materi Design Thinking", shortName: "The Idea Forge", type: "material", left: 43.2, top: 52.75 },
+      { id: 5, title: "Prototype Showdown · Tantangan Design Thinking", shortName: "Prototype Showdown", type: "quiz", left: 23, top: 52.75 },
+      { id: 6, title: "The Truth Radar · Materi Literasi & Keamanan Digital", shortName: "The Truth Radar", type: "material", left: 14.5, top: 26.25 },
+      { id: 7, title: "Digital Guardians · Tantangan Literasi Digital", shortName: "Digital Guardians", type: "quiz", left: 33.75, top: 26 },
+      { id: 8, title: "Finish · Rekap Nilai & Kelulusan Misi", shortName: "Finish", type: "finish", left: 52.25, top: 25.25 }
+    ];
+
+    /**
+     * =========================================================================
+     * KONTEN MATERI STAGE 2, 4, 6 (DARI DOKUMEN DOCX)
+     * =========================================================================
+     */
+    const MATERIALS_DATA = {
+      2: {
+        badge: "MATERI 1 · BERPIKIR KOMPUTASIONAL",
+        intro: "Berpikir komputasional adalah cara memecahkan masalah rumit secara runtut: temukan akar masalahnya, rancang solusinya, lalu evaluasi. Ini tidak sama dengan sekadar menulis kode.",
+        cards: [
+          {
+            title: "Kartu 1: Gejala dan Akar Masalah",
+            icon: "🔍",
+            content: `
+              <div class="space-y-3 text-sm leading-relaxed">
+                <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/30">
+                  <p class="font-bold text-amber-300">⚠️ Gejala (Symptom):</p>
+                  <p class="text-slate-200">Hal yang tampak di permukaan atau dikeluhkan. <span class="italic text-amber-200">Contoh: murid terlambat masuk kelas.</span></p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30">
+                  <p class="font-bold text-emerald-300">🌱 Akar Masalah (Root Cause):</p>
+                  <p class="text-slate-200">Penyebab paling dasar yang memicu masalah. <span class="italic text-emerald-200">Contoh: hanya ada satu penjual untuk banyak pembeli.</span></p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-purple-500/15 border border-purple-400/30">
+                  <p class="font-bold text-purple-300 mb-1">💡 Trik 5 Why:</p>
+                  <p class="text-slate-200 mb-2">Tanyakan <strong>"mengapa?"</strong> berulang kali sampai menemukan penyebab yang benar-benar bisa diperbaiki:</p>
+                  <ul class="list-disc list-inside space-y-1 text-slate-300 text-xs sm:text-sm">
+                    <li>Mengapa terlambat? → Karena lama antre.</li>
+                    <li>Mengapa lama antre? → Karena pelayanan lambat.</li>
+                    <li>Mengapa lambat? → Karena penjual melayani sendirian.</li>
+                  </ul>
+                </div>
+              </div>
+            `
+          },
+          {
+            title: "Kartu 2: Empat Pilar Berpikir Komputasional",
+            icon: "🏛️",
+            content: `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead>
+                    <tr class="bg-purple-900/70 text-amber-300 border-b border-amber-400/30">
+                      <th class="p-2.5 rounded-tl-xl">Pilar</th>
+                      <th class="p-2.5">Artinya</th>
+                      <th class="p-2.5">Kata Kunci</th>
+                      <th class="p-2.5 rounded-tr-xl">Contoh</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-purple-400/20 text-slate-200">
+                    <tr class="bg-slate-900/40">
+                      <td class="p-2.5 font-bold text-amber-300">Dekomposisi</td>
+                      <td class="p-2.5">Memecah masalah besar menjadi bagian kecil</td>
+                      <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-bold">pecah</span></td>
+                      <td class="p-2.5">Antrean dipecah menjadi jumlah pembeli, penjual, waktu, tata letak</td>
+                    </tr>
+                    <tr class="bg-slate-900/20">
+                      <td class="p-2.5 font-bold text-emerald-300">Pengenalan Pola</td>
+                      <td class="p-2.5">Menemukan kesamaan atau keteraturan</td>
+                      <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 font-bold">setiap kali</span></td>
+                      <td class="p-2.5">Setiap menu berkuah, antrean cuci piring memanjang</td>
+                    </tr>
+                    <tr class="bg-slate-900/40">
+                      <td class="p-2.5 font-bold text-sky-300">Abstraksi</td>
+                      <td class="p-2.5">Fokus pada yang penting, abaikan yang tidak relevan</td>
+                      <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 font-bold">saring</span></td>
+                      <td class="p-2.5">Memilih laptop dari RAM dan baterai, bukan warnanya</td>
+                    </tr>
+                    <tr class="bg-slate-900/20">
+                      <td class="p-2.5 font-bold text-pink-300">Algoritma</td>
+                      <td class="p-2.5">Menyusun langkah yang berurutan</td>
+                      <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 font-bold">urutan</span></td>
+                      <td class="p-2.5">Data guru, tentukan jam, tempatkan, cek ruang</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            `
+          },
+          {
+            title: "Kartu 3: Contoh Membedah Kemacetan Sekolah",
+            icon: "🚦",
+            content: `
+              <div class="space-y-3 text-sm">
+                <p class="text-slate-200">Kemacetan pukul <strong>15.30</strong> di depan sekolah dapat didekomposisi menjadi 5 komponen utama:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div class="p-3 rounded-xl bg-slate-900/60 border border-purple-400/25 flex items-center gap-2.5">
+                    <span class="text-amber-400 font-bold">1.</span> Jumlah dan jenis kendaraan penjemput
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-900/60 border border-purple-400/25 flex items-center gap-2.5">
+                    <span class="text-amber-400 font-bold">2.</span> Jadwal kepulangan tiap kelas
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-900/60 border border-purple-400/25 flex items-center gap-2.5">
+                    <span class="text-amber-400 font-bold">3.</span> Lokasi parkir dan titik jemput
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-900/60 border border-purple-400/25 flex items-center gap-2.5">
+                    <span class="text-amber-400 font-bold">4.</span> Lebar jalan dan pengaturan arus
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-900/60 border border-purple-400/25 flex items-center gap-2.5 sm:col-span-2">
+                    <span class="text-amber-400 font-bold">5.</span> Petugas penyeberangan
+                  </div>
+                </div>
+                <p class="text-emerald-300 font-medium text-xs sm:text-sm pt-1">✅ Tiap bagian dianalisis satu per satu, lalu solusinya digabungkan menjadi sistem yang efektif.</p>
+              </div>
+            `
+          }
+        ]
+      },
+      4: {
+        badge: "MATERI 2 · DESIGN THINKING",
+        intro: "Design Thinking adalah cara merancang solusi yang berangkat dari kebutuhan pengguna, bukan dari selera pembuatnya.",
+        cards: [
+          {
+            title: "Kartu 1: Lima Tahap Design Thinking",
+            icon: "💡",
+            content: `
+              <div class="space-y-2.5 text-sm">
+                <div class="p-3 rounded-xl bg-slate-900/65 border-l-4 border-rose-400">
+                  <span class="font-bold text-rose-300">1. Empathize:</span> Memahami pengalaman pengguna lewat wawancara atau observasi.
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/65 border-l-4 border-amber-400">
+                  <span class="font-bold text-amber-300">2. Define:</span> Merumuskan fokus masalah dan kebutuhan pengguna.
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/65 border-l-4 border-emerald-400">
+                  <span class="font-bold text-emerald-300">3. Ideate:</span> Brainstorming sebanyak mungkin gagasan, termasuk yang tidak biasa.
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/65 border-l-4 border-sky-400">
+                  <span class="font-bold text-sky-300">4. Prototype:</span> Membuat model awal solusi yang dapat dicoba.
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/65 border-l-4 border-purple-400">
+                  <span class="font-bold text-purple-300">5. Test:</span> Meminta pengguna mencoba dan memberi masukan.
+                </div>
+                <p class="text-xs sm:text-sm text-amber-200 bg-amber-500/10 p-2.5 rounded-xl border border-amber-400/25">
+                  🔄 <strong>Catatan Penting:</strong> Tahapnya tidak harus sekali jalan. Hasil uji bisa membawa tim kembali ke tahap sebelumnya.
+                </p>
+              </div>
+            `
+          },
+          {
+            title: "Kartu 2: Purwarupa (Prototype) vs Produk Akhir",
+            icon: "⚙️",
+            content: `
+              <div class="space-y-3 text-xs sm:text-sm">
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-purple-900/70 text-amber-300 border-b border-amber-400/30">
+                        <th class="p-2.5 rounded-tl-xl">Aspek</th>
+                        <th class="p-2.5">Purwarupa (Prototype)</th>
+                        <th class="p-2.5 rounded-tr-xl">Produk Akhir</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-400/20 text-slate-200">
+                      <tr class="bg-slate-900/40">
+                        <td class="p-2.5 font-bold text-amber-300">Tujuan</td>
+                        <td class="p-2.5">Menguji alur dan mendapat masukan</td>
+                        <td class="p-2.5">Dipakai untuk layanan nyata</td>
+                      </tr>
+                      <tr class="bg-slate-900/20">
+                        <td class="p-2.5 font-bold text-amber-300">Fitur</td>
+                        <td class="p-2.5">Fungsi utama, boleh simulasi</td>
+                        <td class="p-2.5">Lengkap dan berfungsi penuh</td>
+                      </tr>
+                      <tr class="bg-slate-900/40">
+                        <td class="p-2.5 font-bold text-amber-300">Server & Basis Data</td>
+                        <td class="p-2.5">Tidak wajib</td>
+                        <td class="p-2.5">Siap dioperasikan</td>
+                      </tr>
+                      <tr class="bg-slate-900/20">
+                        <td class="p-2.5 font-bold text-amber-300">Biaya & Waktu</td>
+                        <td class="p-2.5">Murah dan cepat</td>
+                        <td class="p-2.5">Lebih besar</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="text-emerald-300">✨ Purwarupa digital yang baik menyerupai tampilan asli, bisa diklik, dan memperlihatkan alur pengguna (<em>user flow</em>).</p>
+              </div>
+            `
+          },
+          {
+            title: "Kartu 3: User Testing, Iterasi, dan Evaluasi",
+            icon: "🧪",
+            content: `
+              <div class="space-y-3 text-sm">
+                <div class="p-3.5 rounded-xl bg-sky-500/10 border border-sky-400/30">
+                  <p class="font-bold text-sky-300">👤 User Testing:</p>
+                  <p class="text-slate-200">Pengguna asli mencoba purwarupa agar masalah ketahuan sebelum biaya telanjur besar.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/30">
+                  <p class="font-bold text-amber-300">🔁 Iterasi:</p>
+                  <p class="text-slate-200">Perbaiki, uji lagi, perbaiki lagi berdasarkan umpan balik pengguna.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-400/30">
+                  <p class="font-bold text-rose-300">📊 Evaluasi Solusi:</p>
+                  <p class="text-slate-200">Apakah masalah awal benar-benar selesai? Teknologi mahal belum tentu efektif. <br/><span class="text-rose-200 italic">Contoh: mesin presensi wajah mahal, tetapi antrean tetap panjang — artinya solusi belum efektif.</span></p>
+                </div>
+              </div>
+            `
+          }
+        ]
+      },
+      6: {
+        badge: "MATERI 3 · LITERASI & KEAMANAN DIGITAL",
+        intro: "Warga digital yang baik memeriksa informasi, membuat konten yang tepat sasaran, serta menjaga etika, privasi, dan keamanan.",
+        cards: [
+          {
+            title: "Kartu 1: Cek Fakta & Lateral Reading",
+            icon: "📡",
+            content: `
+              <div class="space-y-2.5 text-sm">
+                <p class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-emerald-200">
+                  <strong>Lateral Reading:</strong> Keluar dari sumber awal dan membandingkan informasi dengan sumber lain yang tepercaya.
+                </p>
+                <ul class="space-y-1.5 text-slate-200 list-disc list-inside bg-slate-900/50 p-3.5 rounded-xl border border-purple-400/20">
+                  <li><strong>Tahan</strong>, jangan langsung membagikan informasi yang belum pasti.</li>
+                  <li>Kenali klaimnya dengan <strong>5W+1H</strong>: apa, siapa, kapan, di mana, mengapa, bagaimana.</li>
+                  <li>Buka tab baru dan telusuri siapa pengirim atau sumbernya.</li>
+                  <li>Cek kanal resmi dan media atau ahli tepercaya.</li>
+                  <li>Bandingkan hasilnya, lalu putuskan: <em>benar, keliru, atau belum terbukti</em>.</li>
+                  <li>Waspadai judul heboh (<em>clickbait</em>). Wacana juga berbeda dengan aturan yang sudah berlaku.</li>
+                </ul>
+              </div>
+            `
+          },
+          {
+            title: "Kartu 2: Membuat dan Menyebarkan Konten",
+            icon: "🎬",
+            content: `
+              <div class="space-y-3 text-xs sm:text-sm">
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-purple-900/70 text-amber-300 border-b border-amber-400/30">
+                        <th class="p-2 rounded-tl-xl">Audiens</th>
+                        <th class="p-2">Platform & Gaya</th>
+                        <th class="p-2 rounded-tr-xl">Isi yang Ditonjolkan</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-400/20 text-slate-200">
+                      <tr class="bg-slate-900/40">
+                        <td class="p-2 font-bold text-amber-300">Murid SMP kelas IX</td>
+                        <td class="p-2">TikTok / Reels (singkat, dinamis, akrab)</td>
+                        <td class="p-2">Kegiatan dan fasilitas</td>
+                      </tr>
+                      <tr class="bg-slate-900/20">
+                        <td class="p-2 font-bold text-amber-300">Orang tua</td>
+                        <td class="p-2">Carousel Instagram / grup Facebook (jelas)</td>
+                        <td class="p-2">Biaya, akreditasi, beasiswa, alumni</td>
+                      </tr>
+                      <tr class="bg-slate-900/40">
+                        <td class="p-2 font-bold text-amber-300">Warga internet terbatas</td>
+                        <td class="p-2">Infografis kecil di WhatsApp</td>
+                        <td class="p-2">Informasi inti</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-200">
+                  <div class="p-2.5 rounded-xl bg-slate-900/60 border border-purple-400/25">
+                    <strong class="text-sky-300">Struktur Video:</strong> Hook (pembuka), Body (isi), Call to Action (ajakan).
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-900/60 border border-purple-400/25">
+                    <strong class="text-amber-300">Evaluasi:</strong> Tayangan tinggi tapi klik rendah → ajakan (CTA) perlu diperbaiki.
+                  </div>
+                </div>
+              </div>
+            `
+          },
+          {
+            title: "Kartu 3: Etika, Privasi, dan Keamanan Digital",
+            icon: "🛡️",
+            content: `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm text-slate-200">
+                <div class="p-3 rounded-xl bg-slate-900/65 border border-purple-400/25">
+                  <p class="font-bold text-amber-300">🎵 Hak Cipta</p>
+                  <p>Pakai musik buatan sendiri, berlisensi, atau berizin. Pelanggaran berujung klaim/penghapusan.</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/65 border border-purple-400/25">
+                  <p class="font-bold text-emerald-300">🔒 Privasi</p>
+                  <p>Minta izin sebelum menampilkan orang, dan buramkan data pribadi (NIK, alamat, nomor HP).</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/65 border border-purple-400/25">
+                  <p class="font-bold text-rose-300">🎣 Phishing & Berkas Berbahaya</p>
+                  <p>Jangan klik tautan mencurigakan. Waspadai berkas ganda seperti <code class="text-rose-300">file.pdf.exe</code>.</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/65 border border-purple-400/25">
+                  <p class="font-bold text-sky-300">💬 Cyberbullying & Jejak Digital</p>
+                  <p>Jangan membalas kasar. Simpan bukti, blokir, laporkan. Pikirkan sebelum mengunggah.</p>
+                </div>
+              </div>
+            `
+          }
+        ]
+      }
+    };
+
+    /**
+     * =========================================================================
+     * BANK SOAL STAGE 3, 5, 7 (TANPA HURUF A/B/C/D/E, JAWABAN DIACAK)
+     * =========================================================================
+     */
+    const QUIZ_DATA = {
+      3: [
+        {
+          id: "S3_Q1",
+          type: "mc",
+          question: "Antrean kantin selalu panjang dan penjual melayani seorang diri. Akibatnya banyak murid terlambat masuk kelas. Akar masalahnya adalah ...",
+          options: [
+            "Murid terlambat masuk kelas",
+            "Guru piket menegur murid",
+            "Jumlah penjual tidak sebanding dengan jumlah pembeli",
+            "Murid berlarian saat bel berbunyi"
+          ],
+          answer: "Jumlah penjual tidak sebanding dengan jumlah pembeli",
+          explanation: "Keterlambatan hanyalah gejala."
+        },
+        {
+          id: "S3_Q2",
+          type: "mc",
+          question: "Panitia memilih laptop ujian hanya dari RAM, prosesor, dan baterai. Merek dan warna diabaikan. Pilar yang diterapkan adalah ...",
+          options: [
+            "Abstraksi",
+            "Dekomposisi",
+            "Algoritma",
+            "Pengenalan pola"
+          ],
+          answer: "Abstraksi",
+          explanation: "Abstraksi menyaring informasi yang relevan."
+        },
+        {
+          id: "S3_Q3",
+          type: "tf",
+          question: "\"Murid mengantuk di kelas\" adalah gejala, sedangkan \"murid bermain gim sampai pukul 03.00\" adalah penyebab yang mendasarinya.",
+          options: ["Benar", "Salah"],
+          answer: "Benar",
+          explanation: "Mengantuk terlihat, penyebabnya baru diketahui setelah ditelusuri."
+        },
+        {
+          id: "S3_Q4",
+          type: "tf",
+          question: "Cara terbaik mengatasi stok camilan yang selalu habis adalah langsung membeli tiga kali lebih banyak tanpa memeriksa data.",
+          options: ["Benar", "Salah"],
+          answer: "Salah",
+          explanation: "Analisis dulu pasokan, waktu pembelian, dan kapasitas simpan."
+        },
+        {
+          id: "S3_Q5",
+          type: "match",
+          question: "Jodohkan kejadian berikut dengan pilar berpikir komputasional yang sesuai!",
+          pairs: [
+            { left: "Keira memecah masalah antrean menjadi pembeli, penjual, waktu, dan tata letak", right: "Dekomposisi" },
+            { left: "Pamong melihat antrean cuci piring memanjang setiap menu berkuah", right: "Pengenalan pola" },
+            { left: "Panitia mengabaikan warna casing laptop", right: "Abstraksi" },
+            { left: "Waka kurikulum menulis langkah berurutan pengisian jadwal", right: "Algoritma" }
+          ],
+          explanation: "Pecah (dekomposisi), pola (pengenalan pola), saring (abstraksi), urutan (algoritma)."
+        },
+        {
+          id: "S3_Q6",
+          type: "match",
+          question: "Jodohkan gejala berikut dengan kemungkinan akar masalahnya!",
+          pairs: [
+            { left: "Pakaian asrama sering tertukar", right: "Belum ada pelabelan nama" },
+            { left: "Kelas kotor setelah prakarya", right: "Tidak ada tempat sampah khusus limbah prakarya" },
+            { left: "Murid terlambat setelah istirahat", right: "Penjual kantin hanya satu orang" },
+            { left: "Murid mengantuk di kelas", right: "Bermain gim daring sampai dini hari" }
+          ],
+          explanation: "Kolom kanan adalah akar penyebab yang bisa diperbaiki agar gejala hilang."
+        },
+        {
+          id: "S3_Q7",
+          type: "dnd",
+          question: "Kelas selalu kotor setelah pelajaran Seni Budaya. Kelompokkan setiap kartu ke kotak yang tepat!",
+          buckets: [
+            {
+              name: "Gejala",
+              correctItems: ["Lantai penuh potongan karton", "Guru berikutnya marah"]
+            },
+            {
+              name: "Akar masalah",
+              correctItems: ["Tidak ada tempat sampah besar", "Jeda pergantian pelajaran terlalu sempit"]
+            }
+          ],
+          distractors: [],
+          explanation: "Kondisi kotor dan teguran adalah gejala/akibat yang tampak."
+        },
+        {
+          id: "S3_Q8",
+          type: "dnd",
+          question: "Kemacetan di depan sekolah akan didekomposisi. Kelompokkan elemen ke kotak yang tepat!",
+          buckets: [
+            {
+              name: "Perlu dianalisis",
+              correctItems: ["Jadwal kepulangan", "Titik jemput", "Jumlah kendaraan", "Lebar jalan"]
+            },
+            {
+              name: "Tidak relevan",
+              correctItems: ["Warna seragam", "Menu kantin", "Warna cat gerbang"]
+            }
+          ],
+          distractors: [],
+          explanation: "Pilih elemen yang memengaruhi arus kendaraan di depan sekolah."
+        },
+        {
+          id: "S3_Q9",
+          type: "order",
+          question: "Urutkan langkah pengisian jadwal pelajaran dari awal hingga akhir!",
+          correctOrder: [
+            "Mendata guru",
+            "Menentukan jumlah jam mengajar tiap guru",
+            "Menempatkan guru pada jam kosong",
+            "Mencocokkan jadwal dengan ketersediaan ruang"
+          ],
+          explanation: "Urutan langkah logis seperti ini disebut algoritma."
+        },
+        {
+          id: "S3_Q10",
+          type: "order",
+          question: "Urutkan rantai sebab-akibat dari akar masalah sampai dampak akhirnya!",
+          correctOrder: [
+            "Penjual melayani seorang diri",
+            "Pelayanan setiap pembeli menjadi lama",
+            "Antrean menumpuk",
+            "Waktu istirahat habis di antrean",
+            "Murid terlambat masuk kelas"
+          ],
+          explanation: "Urutan pertama adalah akar masalah, urutan terakhir adalah gejala yang terlihat."
+        }
+      ],
+      5: [
+        {
+          id: "S5_Q1",
+          type: "mc",
+          question: "Sebelum merancang aplikasi lapor perundungan, IPM mewawancarai murid secara tertutup. Tahap ini disebut ...",
+          options: [
+            "Ideate",
+            "Empathize",
+            "Prototype",
+            "Test"
+          ],
+          answer: "Empathize",
+          explanation: "Wawancara dipakai untuk memahami pengalaman dan perasaan pengguna."
+        },
+        {
+          id: "S5_Q2",
+          type: "mc",
+          question: "Fariz meminta lima temannya mencoba purwarupa e-perpustakaan. Tujuan utamanya adalah ...",
+          options: [
+            "Membuktikan desainnya paling bagus",
+            "Memasarkan aplikasi secara luas",
+            "Menambah semua fitur yang ia sukai",
+            "Mendapat masukan pengguna untuk menyempurnakan rancangan"
+          ],
+          answer: "Mendapat masukan pengguna untuk menyempurnakan rancangan",
+          explanation: "Uji coba mencari kekurangan untuk perbaikan, bukan mencari pujian."
+        },
+        {
+          id: "S5_Q3",
+          type: "tf",
+          question: "Karena tenggat mepet, tim boleh langsung mendesain sesuai selera sendiri, dan itu sudah sesuai Design Thinking.",
+          options: ["Benar", "Salah"],
+          answer: "Salah",
+          explanation: "Tahap empathize dan define terlewat jika mendesain hanya berdasar selera pembuat."
+        },
+        {
+          id: "S5_Q4",
+          type: "tf",
+          question: "Purwarupa aplikasi harus sudah terhubung ke server dan basis data sungguhan agar bisa diuji.",
+          options: ["Benar", "Salah"],
+          answer: "Salah",
+          explanation: "Alur pengguna bisa diuji dengan simulasi yang dapat diklik tanpa server penuh."
+        },
+        {
+          id: "S5_Q5",
+          type: "match",
+          question: "Jodohkan kegiatan berikut dengan tahap Design Thinking yang tepat!",
+          pairs: [
+            { left: "Mewawancarai murid tentang jadwal les yang bentrok", right: "Empathize" },
+            { left: "Menyimpulkan murid butuh info kelas kosong secara real-time", right: "Define" },
+            { left: "Tim mading melontarkan berbagai gagasan mading digital", right: "Ideate" },
+            { left: "Membuat rangkaian layar aplikasi di Figma", right: "Prototype" },
+            { left: "Satpam mencoba sistem presensi dan memberi komentar", right: "Test" }
+          ],
+          explanation: "Pahami (Empathize), rumuskan (Define), gagas (Ideate), buat (Prototype), uji (Test)."
+        },
+        {
+          id: "S5_Q6",
+          type: "match",
+          question: "Jodohkan istilah Design Thinking berikut dengan artinya!",
+          pairs: [
+            { left: "Purwarupa", right: "Model awal untuk memperagakan alur dan fungsi" },
+            { left: "User testing", right: "Pengguna mencoba rancangan dan memberi masukan" },
+            { left: "Iterasi", right: "Perbaikan berulang berdasarkan umpan balik" },
+            { left: "User flow", right: "Alur langkah pengguna di dalam aplikasi" }
+          ],
+          explanation: "Keempat konsep ini saling berkaitan erat dalam siklus pengembangan produk."
+        },
+        {
+          id: "S5_Q7",
+          type: "dnd",
+          question: "Kelompokkan setiap ciri berikut ke kotak Purwarupa atau Produk akhir!",
+          buckets: [
+            {
+              name: "Purwarupa",
+              correctItems: ["Murah dan cepat dibuat", "Tombol disimulasikan", "Untuk mencari masukan"]
+            },
+            {
+              name: "Produk akhir",
+              correctItems: ["Data tersimpan sungguhan", "Fitur lengkap", "Siap dipakai semua pengguna"]
+            }
+          ],
+          distractors: [],
+          explanation: "Purwarupa dibuat cepat untuk belajar dan menguji alur; produk akhir untuk layanan nyata."
+        },
+        {
+          id: "S5_Q8",
+          type: "dnd",
+          question: "Perusahaan membuat aplikasi mahal tanpa uji coba, lalu tidak ada yang memakai. Kelompokkan kartu berikut!",
+          buckets: [
+            {
+              name: "Manfaat user testing",
+              correctItems: ["Menemukan alur daftar yang rumit", "Mencegah biaya terbuang", "Menyesuaikan dengan kebutuhan warga"]
+            },
+            {
+              name: "Bukan manfaat user testing",
+              correctItems: ["Menjamin aplikasi bebas dari semua galat", "Membuat server gratis", "Menghapus kebutuhan perbaikan"]
+            }
+          ],
+          distractors: [],
+          explanation: "Uji coba mengurangi risiko kegagalan desain, bukan menggratiskan infrastruktur."
+        },
+        {
+          id: "S5_Q9",
+          type: "order",
+          question: "Urutkan lima tahap Design Thinking secara berurutan!",
+          correctOrder: [
+            "Empathize",
+            "Define",
+            "Ideate",
+            "Prototype",
+            "Test"
+          ],
+          explanation: "Solusi dirancang setelah masalah dan kebutuhan pengguna dipahami."
+        },
+        {
+          id: "S5_Q10",
+          type: "order",
+          question: "Tombol \"Cari Buku\" sulit ditemukan. Urutkan proses iterasi perbaikannya!",
+          correctOrder: [
+            "Faizal mencoba purwarupa",
+            "Faizal melaporkan tombol sulit ditemukan",
+            "Fariz mengubah warna dan ukuran tombol",
+            "Faizal mencoba ulang rancangan baru"
+          ],
+          explanation: "Siklus iterasi: uji coba → masukan → perbaiki → uji ulang."
+        }
+      ],
+      7: [
+        {
+          id: "S7_Q1",
+          type: "mc",
+          question: "Video promosi ditonton banyak murid kelas IX, tetapi sedikit yang mengeklik tautan pendaftaran. Kesimpulan paling logis adalah ...",
+          options: [
+            "Sasaran penonton salah",
+            "Pembuka video tidak menarik",
+            "Call to Action kurang efektif",
+            "Instagram tidak bisa dipakai promosi"
+          ],
+          answer: "Call to Action kurang efektif",
+          explanation: "Penonton sudah tertarik menonton, tetapi belum terdorong melakukan tindakan klik."
+        },
+        {
+          id: "S7_Q2",
+          type: "mc",
+          question: "Andrea menerima email tak dikenal yang memintanya login lewat tautan karena akunnya \"diretas\". Tindakan paling tepat adalah ...",
+          options: [
+            "Tidak mengklik tautan, lalu menandainya sebagai spam",
+            "Login lewat tautan agar akun aman",
+            "Meneruskan email ke semua teman",
+            "Membalas email dan menanyakan identitas pengirim"
+          ],
+          answer: "Tidak mengklik tautan, lalu menandainya sebagai spam",
+          explanation: "Email yang mendesak login lewat tautan mencurigakan adalah ciri phishing."
+        },
+        {
+          id: "S7_Q3",
+          type: "tf",
+          question: "Memakai lagu populer tanpa izin untuk video promosi dapat melanggar hak cipta, walaupun video itu untuk sekolah.",
+          options: ["Benar", "Salah"],
+          answer: "Benar",
+          explanation: "Tujuan pendidikan/sekolah tidak otomatis memberikan izin penggunaan hak cipta komersial."
+        },
+        {
+          id: "S7_Q4",
+          type: "tf",
+          question: "Pesan utama promosi harus ditulis sama panjang di Instagram, YouTube, dan poster.",
+          options: ["Benar", "Salah"],
+          answer: "Salah",
+          explanation: "Pesan intinya tetap konsisten, namun bentuk dan panjangnya menyesuaikan karakteristik media."
+        },
+        {
+          id: "S7_Q5",
+          type: "match",
+          question: "Jodohkan bagian konten berikut dengan contoh penerapannya!",
+          pairs: [
+            { left: "Hook", right: "\"Mau tahu serunya jadi taruna? Tonton sampai habis!\"" },
+            { left: "Body", right: "Penjelasan kegiatan, fasilitas, dan prestasi" },
+            { left: "Call to Action", right: "\"Klik tautan di bio untuk mendaftar!\"" },
+            { left: "Storyboard", right: "Rancangan urutan adegan sebelum produksi" }
+          ],
+          explanation: "Tarik perhatian (Hook), jelaskan isi (Body), ajak bertindak (CTA)."
+        },
+        {
+          id: "S7_Q6",
+          type: "match",
+          question: "Jodohkan kasus berikut dengan prinsip literasi digital yang sesuai!",
+          pairs: [
+            { left: "Menyediakan infografis kecil untuk warga berinternet terbatas", right: "Aksesibilitas dan inklusi" },
+            { left: "Memburamkan alamat calon murid yang terekam", right: "Privasi data pribadi" },
+            { left: "Meminta izin pemilik lagu", right: "Hak cipta" },
+            { left: "Memeriksa klaim di beberapa sumber lain", right: "Lateral reading" }
+          ],
+          explanation: "Setiap praktik melindungi hak pengguna, pencipta, maupun kebenaran informasi."
+        },
+        {
+          id: "S7_Q7",
+          type: "dnd",
+          question: "Kelompokkan setiap tindakan digital berikut ke kotak Aman atau Berisiko!",
+          buckets: [
+            {
+              name: "Aman",
+              correctItems: ["Minta izin sebelum menampilkan wajah", "Buramkan NIK", "Periksa ekstensi berkas", "Lapor guru TIK"]
+            },
+            {
+              name: "Berisiko",
+              correctItems: ["Unggah tiket berikut barcode", "Sebar nomor WhatsApp calon murid", "Buka berkas .pdf.exe", "Matikan antivirus"]
+            }
+          ],
+          distractors: [],
+          explanation: "Lindungi data pribadi dan perangkat dari kebocoran maupun malware."
+        },
+        {
+          id: "S7_Q8",
+          type: "dnd",
+          question: "Kamu ketua divisi konten. Lengkapi rancangan untuk menjaring murid kelas IX dengan menempatkan 1 kartu tepat ke tiap kotak (abaikan kartu pengecoh)!",
+          maxPerBucket: 1,
+          buckets: [
+            { name: "Platform", correctItems: ["TikTok"] },
+            { name: "Target audiens", correctItems: ["Murid SMP kelas IX"] },
+            { name: "Tujuan", correctItems: ["Mendorong pendaftaran"] },
+            { name: "Konsep visual dan cerita", correctItems: ["Video vertikal singkat: sehari menjadi taruna"] }
+          ],
+          distractors: [
+            "LinkedIn",
+            "Orang tua alumni",
+            "Mengumumkan jadwal piket",
+            "Pidato 10 menit"
+          ],
+          explanation: "Keempat unsur rancangan konten harus selaras dengan target murid SMP kelas IX."
+        },
+        {
+          id: "S7_Q9",
+          type: "order",
+          question: "Beredar tangkapan layar: sekolah memungut Rp5.000.000 yang tidak bisa dikembalikan. Urutkan langkah verifikasinya!",
+          correctOrder: [
+            "Tahan, jangan diteruskan dulu",
+            "Catat klaim, tanggal, dan siapa yang disebut",
+            "Cari informasi di situs dan akun resmi sekolah",
+            "Konfirmasi ke panitia penerimaan murid baru atau kepala sekolah",
+            "Bandingkan, lalu sampaikan hasil yang terbukti"
+          ],
+          explanation: "Lakukan lateral reading dan verifikasi ke sumber resmi sebelum menyebarkan kabar."
+        },
+        {
+          id: "S7_Q10",
+          type: "order",
+          question: "Video sekolah dibanjiri ejekan dari akun anonim. Urutkan langkah penanganannya!",
+          correctOrder: [
+            "Tetap tenang dan tidak membalas dengan kasar",
+            "Tangkap layar komentar sebagai bukti",
+            "Sembunyikan komentar dan blokir akun pelaku",
+            "Laporkan akun ke platform dan beri tahu pihak sekolah"
+          ],
+          explanation: "Bukti digital harus diamankan terlebih dahulu sebelum komentar disembunyikan atau diblokir."
+        }
+      ]
+    };
+
+    /**
+     * =========================================================================
+     * STATE APLIKASI GAME
+     * =========================================================================
+     */
+    const gameState = {
+      student: {
+        nama: "",
+        kelas: "",
+        keterangan: ""
+      },
+      completedStages: [], // contoh: [1, 2, 3, ...]
+      unlockedStage: 1,    // Stage aktif berikutnya
+      activeStage: null,
+      materialReadCards: {
+        2: new Set([0]),
+        4: new Set([0]),
+        6: new Set([0])
+      },
+      activeMaterialTab: 0,
+      quizInstances: {},   // Menyimpan soal yang sudah diacak & jawaban siswa per stage (3, 5, 7)
+      stageScores: {
+        3: null,
+        5: null,
+        7: null
+      },
+      finalScore: 0,
+      bgmPlaying: false,
+      bgmStartedOnce: false,
+      selectedChipForTap: null // Dukungan klik/tap untuk Drag & Drop di layar sentuh
+    };
+
+    /**
+     * =========================================================================
+     * UTILITAS PENGACAK (FISHER-YATES SHUFFLE) & HELPER
+     * =========================================================================
+     */
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showToast(message, icon = "✨") {
+      const box = document.getElementById("toast-box");
+      document.getElementById("toast-text").textContent = message;
+      document.getElementById("toast-icon").textContent = icon;
+      box.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.remove("show");
+      }, 3200);
+    }
+
+    /**
+     * =========================================================================
+     * KONTROL AUDIO (BGM 40% & AUDIO TRANSISI)
+     * =========================================================================
+     */
+    function initAudioSystem() {
+      const bgm = document.getElementById("bgm-audio");
+      const trans = document.getElementById("transition-audio");
+
+      // Atur volume BGM ke 40% (berada di kisaran 35-50%)
+      bgm.volume = 0.40;
+      trans.volume = 0.75;
+
+      // Coba putar otomatis saat interaksi pertama pengguna di halaman
+      const unlockAudioOnFirstGesture = () => {
+        if (!gameState.bgmStartedOnce) {
+          gameState.bgmStartedOnce = true;
+          bgm.play().then(() => {
+            gameState.bgmPlaying = true;
+            updateAudioHUD();
+          }).catch(() => {
+            // Jika file bgm.mp3 belum ada saat preview lokal
+            gameState.bgmPlaying = false;
+            updateAudioHUD();
+          });
+        }
+        document.removeEventListener("pointerdown", unlockAudioOnFirstGesture);
+      };
+
+      document.addEventListener("pointerdown", unlockAudioOnFirstGesture);
+    }
+
+    function playTransitionSound() {
+      const trans = document.getElementById("transition-audio");
+      try {
+        trans.currentTime = 0;
+        trans.play().catch(() => {
+          // Fallback nada transisi ringan menggunakan Web Audio API jika transition.mp3 belum ada
+          playSynthTransition();
+        });
+      } catch (e) {
+        playSynthTransition();
+      }
+    }
+
+    function playSynthTransition() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(440, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.22);
+      } catch (err) {}
+    }
+
+    function toggleBGM() {
+      const bgm = document.getElementById("bgm-audio");
+      bgm.volume = 0.40;
+      if (bgm.paused) {
+        bgm.play().then(() => {
+          gameState.bgmPlaying = true;
+          gameState.bgmStartedOnce = true;
+          updateAudioHUD();
+          showToast("Musik latar diputar (Volume 40%)", "🎵");
+        }).catch(() => {
+          showToast("Pastikan file bgm.mp3 berada satu folder dengan index.html", "⚠️");
+        });
+      } else {
+        bgm.pause();
+        gameState.bgmPlaying = false;
+        updateAudioHUD();
+        showToast("Musik latar dijeda", "🔇");
+      }
+    }
+
+    function updateAudioHUD() {
+      const icon = document.getElementById("audio-icon");
+      const label = document.getElementById("audio-label");
+      if (gameState.bgmPlaying) {
+        icon.textContent = "🔊";
+        label.textContent = "BGM 40%";
+      } else {
+        icon.textContent = "🔇";
+        label.textContent = "BGM Off";
+      }
+    }
+
+    function toggleFullscreen() {
+      const elem = document.documentElement;
+      if (!document.fullscreenElement) {
+        elem.requestFullscreen().catch(() => {
+          showToast("Tekan F11 pada keyboard untuk layar penuh", "⛶");
+        });
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    /**
+     * =========================================================================
+     * RENDER PETA 8 STAGE (SHAPE INTERAKTIF YANG BERUBAH WARNA)
+     * =========================================================================
+     */
+    function renderStageMap() {
+      const container = document.getElementById("stages-map-layer");
+      container.innerHTML = "";
+
+      STAGES_META.forEach((stage) => {
+        const isCompleted = gameState.completedStages.includes(stage.id);
+        const isActive = !isCompleted && gameState.unlockedStage === stage.id;
+        const stateClass = isCompleted
+          ? "state-completed"
+          : isActive
+          ? "state-active"
+          : "state-locked";
+
+        const node = document.createElement("div");
+        node.className = `stage-node ${stateClass}`;
+        node.style.left = `${stage.left}%`;
+        node.style.top = `${stage.top}%`;
+        node.setAttribute("role", "button");
+        node.setAttribute("aria-label", `Stage ${stage.id}: ${stage.shortName}`);
+
+        if (isActive) {
+          node.onclick = () => openStage(stage.id);
+        }
+
+        // Badge Status di atas/bawah shape
+        let statusTag = "";
+        if (isCompleted) {
+          statusTag = `
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-[9px] sm:text-[11px] shadow-md tracking-wide uppercase flex items-center gap-1">
+              ✓ Selesai
+            </span>
+          `;
+        } else if (isActive) {
+          statusTag = `
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[9px] sm:text-[11px] shadow-md tracking-wide uppercase animate-bounce">
+              ▶ Mulai
+            </span>
+          `;
+        } else {
+          statusTag = `
+            <span class="px-2 py-0.5 rounded-full bg-slate-900/90 text-slate-300 border border-slate-600 font-bold text-[9px] sm:text-[10px]">
+              🔒 Terkunci
+            </span>
+          `;
+        }
+
+        node.innerHTML = `
+          <div class="stage-shape-ring">
+            <div class="mt-auto mb-1.5 flex flex-col items-center gap-0.5">
+              ${statusTag}
+            </div>
+          </div>
+        `;
+
+        container.appendChild(node);
+      });
+
+      // Perbarui HUD progres & identitas
+      document.getElementById("hud-progress").textContent = `${gameState.completedStages.length}/8`;
+      if (gameState.student.nama) {
+        const hudStudent = document.getElementById("hud-student");
+        hudStudent.classList.remove("hidden");
+        hudStudent.classList.add("flex");
+        document.getElementById("hud-student-name").textContent = gameState.student.nama;
+        document.getElementById("hud-student-class").textContent = gameState.student.kelas;
+      }
+
+      // Perbarui petunjuk bawah
+      const hintEl = document.getElementById("map-hint");
+      if (gameState.completedStages.length === 8) {
+        hintEl.textContent = "🏆 Semua stage selesai! Misi Informatika tuntas.";
+      } else {
+        const currentMeta = STAGES_META.find((s) => s.id === gameState.unlockedStage);
+        if (currentMeta) {
+          hintEl.textContent = `✨ Giliranmu: Klik Stage ${currentMeta.id} (${currentMeta.shortName}) yang menyala emas!`;
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * NAVIGASI MASUK & KELUAR STAGE
+     * =========================================================================
+     */
+    function openStage(stageId) {
+      if (gameState.completedStages.includes(stageId)) {
+        return; // Stage yang sudah selesai tidak dapat diklik lagi
+      }
+      if (stageId !== gameState.unlockedStage) {
+        showToast("Selesaikan stage sebelumnya terlebih dahulu!", "🔒");
+        return;
+      }
+
+      playTransitionSound();
+      gameState.activeStage = stageId;
+
+      const meta = STAGES_META.find((s) => s.id === stageId);
+      document.getElementById("modal-stage-badge").textContent = stageId;
+      document.getElementById("modal-stage-title").textContent = meta.title;
+
+      if (meta.type === "form") {
+        document.getElementById("modal-stage-subtitle").textContent = "Stage 1 · Registrasi Identitas Siswa";
+        renderStage1Form();
+      } else if (meta.type === "material") {
+        document.getElementById("modal-stage-subtitle").textContent = `Stage ${stageId} · Eksplorasi Materi`;
+        renderMaterialStage(stageId);
+      } else if (meta.type === "quiz") {
+        document.getElementById("modal-stage-subtitle").textContent = `Stage ${stageId} · Uji Pemahaman (10 Soal)`;
+        initAndRenderQuizStage(stageId);
+      } else if (meta.type === "finish") {
+        document.getElementById("modal-stage-subtitle").textContent = "Stage 8 · Garis Akhir & Hasil Evaluasi";
+        renderStage8Finish();
+      }
+
+      document.getElementById("stage-modal").classList.add("open");
+    }
+
+    function closeStageModal(playAudio = true) {
+      if (playAudio) playTransitionSound();
+      gameState.activeStage = null;
+      gameState.selectedChipForTap = null;
+      document.getElementById("stage-modal").classList.remove("open");
+      renderStageMap();
+    }
+
+    function completeStageAndReturn(stageId) {
+      if (!gameState.completedStages.includes(stageId)) {
+        gameState.completedStages.push(stageId);
+      }
+      if (stageId < 8) {
+        gameState.unlockedStage = stageId + 1;
+      }
+      playTransitionSound();
+      gameState.activeStage = null;
+      document.getElementById("stage-modal").classList.remove("open");
+      renderStageMap();
+
+      if (stageId < 8) {
+        showToast(`Stage ${stageId} selesai! Stage ${stageId + 1} kini terbuka.`, "🎉");
+      }
+    }
+
+    /**
+     * =========================================================================
+     * STAGE 1: FORM IDENTITAS (NAMA LENGKAP, KELAS, KETERANGAN PENGERJAAN)
+     * =========================================================================
+     */
+    function renderStage1Form() {
+      const body = document.getElementById("modal-stage-body");
+      const footer = document.getElementById("modal-stage-footer");
+
+      body.innerHTML = `
+        <div class="max-w-xl mx-auto py-2 space-y-5">
+          <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/35 text-amber-100 text-xs sm:text-sm flex items-start gap-3">
+            <span class="text-2xl">🧙‍♂️</span>
+            <div>
+              <p class="font-bold text-amber-300">Selamat Datang di Informatics Quest!</p>
+              <p class="text-slate-200 mt-0.5">Sebelum menaklukkan pulau-pulau logika, lengkapi data dirimu dengan benar agar nilai akhirmu tercatat otomatis ke Spreadsheet guru.</p>
+            </div>
+          </div>
+
+          <form id="identity-form" class="space-y-4" onsubmit="submitStage1Form(event)">
+            <div>
+              <label class="block text-xs sm:text-sm font-bold text-amber-300 mb-1.5" for="input-nama">
+                Nama Lengkap <span class="text-rose-400">*</span>
+              </label>
+              <input
+                id="input-nama"
+                type="text"
+                required
+                placeholder="Contoh: Biaa Karina"
+                value="${gameState.student.nama}"
+                class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-purple-400/40 focus:border-amber-400 focus:outline-none text-white text-sm placeholder-slate-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs sm:text-sm font-bold text-amber-300 mb-1.5" for="input-kelas">
+                Kelas <span class="text-rose-400">*</span>
+              </label>
+              <input
+                id="input-kelas"
+                type="text"
+                list="kelas-suggestions"
+                required
+                placeholder="Pilih atau ketik kelasmu (Contoh: XII IPA 1 / XII-A)"
+                value="${gameState.student.kelas}"
+                class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-purple-400/40 focus:border-amber-400 focus:outline-none text-white text-sm placeholder-slate-500"
+              />
+              <datalist id="kelas-suggestions">
+                <option value="XII-1"></option>
+                <option value="XII-2"></option>
+              </datalist>
+            </div>
+
+            <div>
+              <label class="block text-xs sm:text-sm font-bold text-amber-300 mb-1.5" for="input-keterangan">
+                Keterangan Pengerjaan <span class="text-rose-400">*</span>
+              </label>
+              <select
+                id="input-keterangan"
+                required
+                class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-purple-400/40 focus:border-amber-400 focus:outline-none text-white text-sm"
+              >
+                <option value="" disabled ${!gameState.student.keterangan ? "selected" : ""}>-- Pilih Keterangan Pengerjaan --</option>
+                <option value="Remedial Utama" ${gameState.student.keterangan === "Remedial Utama" ? "selected" : ""}>Remedial Utama</option>
+                <option value="Perbaikan Nilai" ${gameState.student.keterangan === "Perbaikan Nilai" ? "selected" : ""}>Perbaikan Nilai</option>
+                <option value="Latihan Pengayaan" ${gameState.student.keterangan === "Latihan Pengayaan" ? "selected" : ""}>Latihan Pengayaan</option>
+              </select>
+            </div>
+          </form>
+        </div>
+      `;
+
+      footer.innerHTML = `
+        <span class="text-xs text-slate-400">Pastikan ejaan nama & kelas sudah tepat.</span>
+        <button
+          type="submit"
+          form="identity-form"
+          class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition cursor-pointer"
+        >
+          Simpan Identitas & Lanjut ke Peta ➔
+        </button>
+      `;
+    }
+
+    function submitStage1Form(event) {
+      event.preventDefault();
+      const nama = document.getElementById("input-nama").value.trim();
+      const kelas = document.getElementById("input-kelas").value.trim();
+      const keterangan = document.getElementById("input-keterangan").value.trim();
+
+      if (!nama || !kelas || !keterangan) {
+        showToast("Mohon lengkapi semua kolom identitas!", "⚠️");
+        return;
+      }
+
+      gameState.student = { nama, kelas, keterangan };
+      completeStageAndReturn(1);
+    }
+
+    /**
+     * =========================================================================
+     * STAGE 2, 4, 6: MATERI INTERAKTIF (3 KARTU PER STAGE)
+     * =========================================================================
+     */
+    function renderMaterialStage(stageId) {
+      const mat = MATERIALS_DATA[stageId];
+      gameState.activeMaterialTab = 0;
+      if (!gameState.materialReadCards[stageId]) {
+        gameState.materialReadCards[stageId] = new Set([0]);
+      }
+
+      const updateMaterialView = () => {
+        const body = document.getElementById("modal-stage-body");
+        const footer = document.getElementById("modal-stage-footer");
+        const readSet = gameState.materialReadCards[stageId];
+        const activeIdx = gameState.activeMaterialTab;
+        const currentCard = mat.cards[activeIdx];
+        const allRead = readSet.size >= mat.cards.length;
+
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-gradient-to-r from-purple-900/70 to-indigo-900/70 border border-amber-400/35">
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-extrabold tracking-wider mb-1.5">
+                ${mat.badge}
+              </span>
+              <p class="text-slate-100 text-xs sm:text-sm leading-relaxed font-medium">${mat.intro}</p>
+            </div>
+
+            <!-- Navigasi Kartu Materi -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-3">
+              ${mat.cards
+                .map((c, idx) => {
+                  const isSelected = idx === activeIdx;
+                  const isRead = readSet.has(idx);
+                  return `
+                    <button
+                      onclick="selectMaterialCard(${stageId}, ${idx})"
+                      class="p-2.5 sm:p-3 rounded-xl border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+                        isSelected
+                          ? "bg-amber-500/20 border-amber-400 text-amber-200 shadow-md"
+                          : isRead
+                          ? "bg-emerald-500/10 border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/20"
+                          : "bg-slate-900/70 border-purple-400/30 text-slate-300 hover:border-amber-400/50"
+                      }"
+                    >
+                      <span class="text-xs sm:text-sm font-bold truncate">${c.icon} Kartu ${idx + 1}</span>
+                      <span class="text-xs font-extrabold">${isRead ? "✓" : "•"}</span>
+                    </button>
+                  `;
+                })
+                .join("")}
+            </div>
+
+            <!-- Isi Kartu Aktif -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/75 border border-purple-400/30 shadow-inner">
+              <h3 class="text-base sm:text-lg font-extrabold text-amber-300 mb-3 flex items-center gap-2">
+                <span>${currentCard.icon}</span>
+                <span>${currentCard.title}</span>
+              </h3>
+              ${currentCard.content}
+            </div>
+          </div>
+        `;
+
+        footer.innerHTML = `
+          <div class="flex items-center gap-2">
+            <button
+              onclick="selectMaterialCard(${stageId}, ${Math.max(0, activeIdx - 1)})"
+              ${activeIdx === 0 ? "disabled" : ""}
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-bold text-slate-200 cursor-pointer"
+            >
+              ◀ Sebelumnya
+            </button>
+            <button
+              onclick="selectMaterialCard(${stageId}, ${Math.min(mat.cards.length - 1, activeIdx + 1)})"
+              ${activeIdx === mat.cards.length - 1 ? "disabled" : ""}
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-bold text-slate-200 cursor-pointer"
+            >
+              Kartu Berikutnya ▶
+            </button>
+          </div>
+
+          <button
+            onclick="completeStageAndReturn(${stageId})"
+            ${!allRead ? "disabled" : ""}
+            class="px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm shadow-lg transition ${
+              allRead
+                ? "bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 cursor-pointer"
+                : "bg-slate-700 text-slate-400 cursor-not-allowed"
+            }"
+          >
+            ${allRead ? "✓ Selesai Baca Materi & Kembali ke Peta" : `Baca Semua Kartu (${readSet.size}/${mat.cards.length})`}
+          </button>
+        `;
+      };
+
+      window.selectMaterialCard = (sId, idx) => {
+        gameState.activeMaterialTab = idx;
+        gameState.materialReadCards[sId].add(idx);
+        updateMaterialView();
+      };
+
+      updateMaterialView();
+    }
+
+    /**
+     * =========================================================================
+     * STAGE 3, 5, 7: KUIS INTERAKTIF (ACAK JAWABAN & TANPA A/B/C/D/E)
+     * =========================================================================
+     */
+    function buildRandomizedQuizInstance(stageId) {
+      const rawQuestions = QUIZ_DATA[stageId];
+      return rawQuestions.map((q) => {
+        if (q.type === "mc" || q.type === "tf") {
+          return {
+            ...q,
+            shuffledOptions: shuffleArray(q.options),
+            userAnswer: null
+          };
+        } else if (q.type === "match") {
+          const leftItems = shuffleArray(q.pairs.map((p) => p.left));
+          const rightOptions = shuffleArray(q.pairs.map((p) => p.right));
+          const userMatches = {};
+          leftItems.forEach((l) => (userMatches[l] = ""));
+          return {
+            ...q,
+            leftItems,
+            rightOptions,
+            userAnswer: userMatches
+          };
+        } else if (q.type === "dnd") {
+          const allCards = [];
+          q.buckets.forEach((b) => allCards.push(...b.correctItems));
+          if (q.distractors) allCards.push(...q.distractors);
+          const shuffledPool = shuffleArray(allCards);
+          const placements = {};
+          q.buckets.forEach((b) => (placements[b.name] = []));
+          return {
+            ...q,
+            pool: shuffledPool,
+            userAnswer: placements
+          };
+        } else if (q.type === "order") {
+          let shuffled = shuffleArray(q.correctOrder);
+          // Pastikan susunan awal acak tidak langsung sama dengan jawaban benar
+          if (shuffled.join("|") === q.correctOrder.join("|") && shuffled.length > 1) {
+            [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+          }
+          return {
+            ...q,
+            userAnswer: shuffled
+          };
+        }
+        return q;
+      });
+    }
+
+    function initAndRenderQuizStage(stageId) {
+      if (!gameState.quizInstances[stageId]) {
+        gameState.quizInstances[stageId] = {
+          currentIndex: 0,
+          questions: buildRandomizedQuizInstance(stageId)
+        };
+      }
+      renderQuizQuestionView(stageId);
+    }
+
+    function renderQuizQuestionView(stageId) {
+      const instance = gameState.quizInstances[stageId];
+      const qIdx = instance.currentIndex;
+      const q = instance.questions[qIdx];
+      const totalQ = instance.questions.length;
+
+      const body = document.getElementById("modal-stage-body");
+      const footer = document.getElementById("modal-stage-footer");
+
+      // Cek status terjawab tiap nomor untuk indikator navigasi
+      const statusDots = instance.questions
+        .map((item, idx) => {
+          const answered = isQuestionAnswered(item);
+          const isCurr = idx === qIdx;
+          return `
+            <button
+              onclick="jumpToQuestion(${stageId}, ${idx})"
+              class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                isCurr
+                  ? "bg-amber-400 text-slate-950 ring-2 ring-white scale-105"
+                  : answered
+                  ? "bg-emerald-500/80 text-slate-950"
+                  : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+              }"
+            >
+              ${idx + 1}
+            </button>
+          `;
+        })
+        .join("");
+
+      const typeLabelMap = {
+        mc: "Pilihan Ganda",
+        tf: "Benar / Salah",
+        match: "Menjodohkan",
+        dnd: "Kelompokkan Kartu (Drag & Drop / Klik)",
+        order: "Mengurutkan Langkah"
+      };
+
+      let questionContentHTML = "";
+
+      // 1. PILIHAN GANDA & BENAR/SALAH (TANPA HURUF A, B, C, D, E)
+      if (q.type === "mc" || q.type === "tf") {
+        questionContentHTML = `
+          <div class="grid grid-cols-1 gap-2.5 mt-4">
+            ${q.shuffledOptions
+              .map((opt) => {
+                const isSelected = q.userAnswer === opt;
+                return `
+                  <button
+                    onclick="selectSingleOption(${stageId}, ${qIdx}, '${escapeQuotes(opt)}')"
+                    class="w-full p-3.5 sm:p-4 rounded-2xl border text-left text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center gap-3 ${
+                      isSelected
+                        ? "bg-amber-500/25 border-amber-400 text-amber-100 shadow-[0_0_15px_rgba(251,191,36,0.25)]"
+                        : "bg-slate-900/75 border-purple-400/30 text-slate-200 hover:bg-purple-900/40 hover:border-amber-400/50"
+                    }"
+                  >
+                    <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                      isSelected ? "border-amber-400 bg-amber-400 text-slate-950" : "border-slate-500"
+                    }">
+                      ${isSelected ? "✓" : ""}
+                    </span>
+                    <span>${opt}</span>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+      }
+
+      // 2. MENJODOHKAN (PASANGAN DIACAK)
+      else if (q.type === "match") {
+        questionContentHTML = `
+          <div class="space-y-2.5 mt-4">
+            ${q.leftItems
+              .map((leftText, rowIdx) => {
+                const currentVal = q.userAnswer[leftText] || "";
+                return `
+                  <div class="p-3 rounded-2xl bg-slate-900/75 border border-purple-400/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="text-xs sm:text-sm font-semibold text-slate-100 sm:w-3/5">
+                      ${leftText}
+                    </div>
+                    <div class="sm:w-2/5">
+                      <select
+                        onchange="updateMatchAnswer(${stageId}, ${qIdx}, '${escapeQuotes(leftText)}', this.value)"
+                        class="w-full px-3 py-2 rounded-xl bg-slate-950 border ${
+                          currentVal ? "border-emerald-400 text-emerald-200" : "border-amber-400/40 text-amber-200"
+                        } text-xs sm:text-sm font-semibold focus:outline-none"
+                      >
+                        <option value="">-- Pilih Pasangan --</option>
+                        ${q.rightOptions
+                          .map(
+                            (rOpt) => `
+                              <option value="${escapeHtmlAttr(rOpt)}" ${currentVal === rOpt ? "selected" : ""}>
+                                ${rOpt}
+                              </option>
+                            `
+                          )
+                          .join("")}
+                      </select>
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+      }
+
+      // 3. DRAG & DROP (MENDUKUNG DRAG MOUSE MAUPUN KLIK/TAP SENTUH)
+      else if (q.type === "dnd") {
+        const placedSet = new Set();
+        Object.values(q.userAnswer).forEach((arr) => arr.forEach((item) => placedSet.add(item)));
+        const unplacedCards = q.pool.filter((item) => !placedSet.has(item));
+
+        questionContentHTML = `
+          <div class="mt-3 space-y-4">
+            <p class="text-[11px] sm:text-xs text-amber-200/90 bg-amber-500/10 border border-amber-400/25 px-3 py-2 rounded-xl">
+              💡 <strong>Cara Bermain:</strong> Seret kartu ke kotak kategori yang sesuai, <em>atau</em> klik kartu lalu klik kotak tujuannya. Klik kartu di dalam kotak untuk mengembalikannya.
+            </p>
+
+            <!-- Kolam Kartu Acak -->
+            <div class="p-3 rounded-2xl bg-slate-950/80 border border-purple-400/30">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-purple-300 mb-2">Kartu Tersedia (${unplacedCards.length}):</p>
+              <div class="flex flex-wrap gap-2 min-h-[42px]">
+                ${
+                  unplacedCards.length === 0
+                    ? `<span class="text-xs text-slate-400 italic">Semua kartu sudah ditempatkan.</span>`
+                    : unplacedCards
+                        .map((cardText) => {
+                          const isTapSelected = gameState.selectedChipForTap === cardText;
+                          return `
+                            <div
+                              draggable="true"
+                              ondragstart="handleDragStart(event, '${escapeQuotes(cardText)}')"
+                              onclick="toggleTapSelectCard(${stageId}, ${qIdx}, '${escapeQuotes(cardText)}')"
+                              class="drag-chip px-3 py-1.5 rounded-xl bg-purple-900/70 hover:bg-purple-800 border ${
+                                isTapSelected ? "selected-chip border-amber-400" : "border-purple-400/45"
+                              } text-xs sm:text-sm font-semibold text-white shadow"
+                            >
+                              🃏 ${cardText}
+                            </div>
+                          `;
+                        })
+                        .join("")
+                }
+              </div>
+            </div>
+
+            <!-- Kotak-Kotak Kategori Tujuan -->
+            <div class="grid grid-cols-1 ${q.buckets.length > 2 ? "sm:grid-cols-2" : "sm:grid-cols-2"} gap-3">
+              ${q.buckets
+                .map((b) => {
+                  const itemsInBucket = q.userAnswer[b.name] || [];
+                  return `
+                    <div
+                      ondragover="handleDragOver(event)"
+                      ondragleave="handleDragLeave(event)"
+                      ondrop="handleDropOnBucket(event, ${stageId}, ${qIdx}, '${escapeQuotes(b.name)}')"
+                      onclick="handleTapAssignBucket(${stageId}, ${qIdx}, '${escapeQuotes(b.name)}')"
+                      class="drop-zone p-3.5 rounded-2xl bg-slate-900/75 border-2 border-dashed border-amber-400/45 hover:border-amber-400 transition min-h-[110px] flex flex-col justify-between cursor-pointer"
+                    >
+                      <div class="flex items-center justify-between mb-2">
+                        <span class="font-extrabold text-xs sm:text-sm text-amber-300">📥 ${b.name}</span>
+                        ${
+                          q.maxPerBucket
+                            ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200">Maks ${q.maxPerBucket} kartu</span>`
+                            : ""
+                        }
+                      </div>
+                      <div class="flex flex-wrap gap-1.5 flex-1 items-start">
+                        ${
+                          itemsInBucket.length === 0
+                            ? `<span class="text-xs text-slate-500 italic my-auto">Letakkan kartu di sini...</span>`
+                            : itemsInBucket
+                                .map(
+                                  (placedItem) => `
+                                    <button
+                                      type="button"
+                                      onclick="event.stopPropagation(); removeCardFromBucket(${stageId}, ${qIdx}, '${escapeQuotes(b.name)}', '${escapeQuotes(placedItem)}')"
+                                      title="Klik untuk mengembalikan kartu"
+                                      class="px-2.5 py-1 rounded-lg bg-emerald-500/25 hover:bg-rose-500/30 border border-emerald-400/60 hover:border-rose-400 text-emerald-100 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                                    >
+                                      <span>${placedItem}</span>
+                                      <span class="text-[10px] opacity-80">✕</span>
+                                    </button>
+                                  `
+                                )
+                                .join("")
+                        }
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      // 4. MENGURUTKAN (REORDER LIST)
+      else if (q.type === "order") {
+        questionContentHTML = `
+          <div class="mt-3 space-y-2.5">
+            <p class="text-[11px] sm:text-xs text-amber-200/90 bg-amber-500/10 border border-amber-400/25 px-3 py-2 rounded-xl">
+              ↕️ Gunakan tombol panah <strong>▲ / ▼</strong> untuk menyusun urutan langkah dari yang pertama (atas) hingga terakhir (bawah).
+            </p>
+            <div class="space-y-2">
+              ${q.userAnswer
+                .map(
+                  (stepText, stepIdx) => `
+                    <div class="p-3 rounded-2xl bg-slate-900/80 border border-purple-400/35 flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-300 font-extrabold text-xs flex items-center justify-center shrink-0">
+                          ${stepIdx + 1}
+                        </span>
+                        <span class="text-xs sm:text-sm font-semibold text-slate-100">${stepText}</span>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onclick="moveOrderStep(${stageId}, ${qIdx}, ${stepIdx}, -1)"
+                          ${stepIdx === 0 ? "disabled" : ""}
+                          class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 disabled:opacity-30 text-xs font-bold transition cursor-pointer"
+                        >
+                          ▲
+                        </button>
+                        <button
+                          type="button"
+                          onclick="moveOrderStep(${stageId}, ${qIdx}, ${stepIdx}, 1)"
+                          ${stepIdx === q.userAnswer.length - 1 ? "disabled" : ""}
+                          class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 disabled:opacity-30 text-xs font-bold transition cursor-pointer"
+                        >
+                          ▼
+                        </button>
+                      </div>
+                    </div>
+                  `
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      body.innerHTML = `
+        <div class="space-y-4">
+          <!-- Nomor Soal Navigasi -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-purple-400/20">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${statusDots}
+            </div>
+            <span class="px-3 py-1 rounded-full bg-purple-900/80 border border-purple-400/40 text-amber-300 text-[11px] font-bold">
+              ${typeLabelMap[q.type]}
+            </span>
+          </div>
+
+          <!-- Teks Pertanyaan -->
+          <div class="p-4 rounded-2xl bg-slate-950/60 border border-purple-400/25">
+            <p class="text-xs font-bold text-amber-400 mb-1">Soal ${qIdx + 1} dari ${totalQ}</p>
+            <h3 class="text-sm sm:text-base font-bold text-white leading-relaxed">${q.question}</h3>
+          </div>
+
+          <!-- Area Interaksi Jawaban -->
+          ${questionContentHTML}
+        </div>
+      `;
+
+      const allAnswered = instance.questions.every((item) => isQuestionAnswered(item));
+      // Tombol kumpulkan hanya terbuka setelah siswa masuk ke pertanyaan terakhir (nomor 10)
+      const isLastQuestion = qIdx === totalQ - 1;
+
+      footer.innerHTML = `
+        <div class="flex items-center gap-2">
+          <button
+            onclick="jumpToQuestion(${stageId}, ${Math.max(0, qIdx - 1)})"
+            ${qIdx === 0 ? "disabled" : ""}
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-bold text-slate-200 cursor-pointer"
+          >
+            ◀ Soal Sebelumnya
+          </button>
+          <button
+            onclick="jumpToQuestion(${stageId}, ${Math.min(totalQ - 1, qIdx + 1)})"
+            ${isLastQuestion ? "disabled" : ""}
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-bold text-slate-200 cursor-pointer"
+          >
+            Soal Berikutnya ▶
+          </button>
+        </div>
+
+        <button
+          onclick="submitQuizStage(${stageId})"
+          ${!isLastQuestion ? "disabled" : ""}
+          class="px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm shadow-lg transition ${
+            !isLastQuestion
+              ? "bg-slate-700 text-slate-400 cursor-not-allowed opacity-65"
+              : allAnswered
+              ? "bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 cursor-pointer"
+              : "bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 cursor-pointer"
+          }"
+        >
+          ${isLastQuestion ? "✓ Kumpulkan Jawaban Stage" : `🔒 Buka di Soal Nomor ${totalQ}`}
+        </button>
+      `;
+    }
+
+    function escapeQuotes(str) {
+      return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    function escapeHtmlAttr(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function isQuestionAnswered(q) {
+      if (q.type === "mc" || q.type === "tf") {
+        return Boolean(q.userAnswer);
+      }
+      if (q.type === "match") {
+        return Object.values(q.userAnswer).every((v) => v && v.trim() !== "");
+      }
+      if (q.type === "dnd") {
+        if (q.maxPerBucket) {
+          return q.buckets.every((b) => (q.userAnswer[b.name] || []).length === q.maxPerBucket);
+        }
+        const totalPlaced = Object.values(q.userAnswer).reduce((acc, arr) => acc + arr.length, 0);
+        return totalPlaced === q.pool.length;
+      }
+      if (q.type === "order") {
+        return Array.isArray(q.userAnswer) && q.userAnswer.length > 0;
+      }
+      return false;
+    }
+
+    function jumpToQuestion(stageId, idx) {
+      gameState.selectedChipForTap = null;
+      gameState.quizInstances[stageId].currentIndex = idx;
+      renderQuizQuestionView(stageId);
+    }
+
+    function selectSingleOption(stageId, qIdx, optionText) {
+      gameState.quizInstances[stageId].questions[qIdx].userAnswer = optionText;
+      renderQuizQuestionView(stageId);
+    }
+
+    function updateMatchAnswer(stageId, qIdx, leftKey, selectedRight) {
+      gameState.quizInstances[stageId].questions[qIdx].userAnswer[leftKey] = selectedRight;
+      renderQuizQuestionView(stageId);
+    }
+
+    /* Handler Drag & Drop + Tap-to-Place */
+    function handleDragStart(event, cardText) {
+      event.dataTransfer.setData("text/plain", cardText);
+      gameState.selectedChipForTap = cardText;
+    }
+
+    function handleDragOver(event) {
+      event.preventDefault();
+      event.currentTarget.classList.add("drag-over");
+    }
+
+    function handleDragLeave(event) {
+      event.currentTarget.classList.remove("drag-over");
+    }
+
+    function handleDropOnBucket(event, stageId, qIdx, bucketName) {
+      event.preventDefault();
+      event.currentTarget.classList.remove("drag-over");
+      const cardText = event.dataTransfer.getData("text/plain") || gameState.selectedChipForTap;
+      if (cardText) {
+        assignCardToBucket(stageId, qIdx, bucketName, cardText);
+      }
+    }
+
+    function toggleTapSelectCard(stageId, qIdx, cardText) {
+      if (gameState.selectedChipForTap === cardText) {
+        gameState.selectedChipForTap = null;
+      } else {
+        gameState.selectedChipForTap = cardText;
+      }
+      renderQuizQuestionView(stageId);
+    }
+
+    function handleTapAssignBucket(stageId, qIdx, bucketName) {
+      if (!gameState.selectedChipForTap) return;
+      assignCardToBucket(stageId, qIdx, bucketName, gameState.selectedChipForTap);
+    }
+
+    function assignCardToBucket(stageId, qIdx, bucketName, cardText) {
+      const q = gameState.quizInstances[stageId].questions[qIdx];
+      const targetArr = q.userAnswer[bucketName];
+
+      // Jika kotak memiliki batas maksimum 1 kartu (seperti Soal 8 Stage 7), ganti kartu lama
+      if (q.maxPerBucket && targetArr.length >= q.maxPerBucket) {
+        targetArr.splice(0, targetArr.length);
+      }
+
+      if (!targetArr.includes(cardText)) {
+        targetArr.push(cardText);
+      }
+      gameState.selectedChipForTap = null;
+      renderQuizQuestionView(stageId);
+    }
+
+    function removeCardFromBucket(stageId, qIdx, bucketName, cardText) {
+      const q = gameState.quizInstances[stageId].questions[qIdx];
+      q.userAnswer[bucketName] = q.userAnswer[bucketName].filter((item) => item !== cardText);
+      renderQuizQuestionView(stageId);
+    }
+
+    function moveOrderStep(stageId, qIdx, stepIdx, direction) {
+      const arr = gameState.quizInstances[stageId].questions[qIdx].userAnswer;
+      const targetIdx = stepIdx + direction;
+      if (targetIdx < 0 || targetIdx >= arr.length) return;
+      [arr[stepIdx], arr[targetIdx]] = [arr[targetIdx], arr[stepIdx]];
+      renderQuizQuestionView(stageId);
+    }
+
+    function submitQuizStage(stageId) {
+      const instance = gameState.quizInstances[stageId];
+
+      // Cegah pengumpulan jika siswa belum masuk ke soal nomor 10
+      if (instance.currentIndex < instance.questions.length - 1) {
+        showToast(`Buka pertanyaan nomor ${instance.questions.length} terlebih dahulu sebelum mengumpulkan!`, "🔒");
+        return;
+      }
+
+      const unansweredIdx = instance.questions.findIndex((q) => !isQuestionAnswered(q));
+
+      if (unansweredIdx !== -1) {
+        instance.currentIndex = unansweredIdx;
+        renderQuizQuestionView(stageId);
+        showToast(`Soal nomor ${unansweredIdx + 1} belum dijawab lengkap!`, "⚠️");
+        return;
+      }
+
+      // Hitung skor untuk stage ini
+      const stageResult = evaluateQuizStage(stageId);
+      gameState.stageScores[stageId] = stageResult;
+
+      completeStageAndReturn(stageId);
+    }
+
+    /**
+     * =========================================================================
+     * EVALUASI SKOR TIAP SOAL & STAGE (TOTAL SKOR MAKSIMAL = 100)
+     * =========================================================================
+     */
+    function evaluateSingleQuestion(q) {
+      if (q.type === "mc" || q.type === "tf") {
+        const isCorrect = q.userAnswer === q.answer;
+        return {
+          fraction: isCorrect ? 1 : 0,
+          isFullyCorrect: isCorrect,
+          userSummary: q.userAnswer || "(Kosong)",
+          correctSummary: q.answer
+        };
+      }
+
+      if (q.type === "match") {
+        let correctCount = 0;
+        const userLines = [];
+        const keyLines = [];
+        q.pairs.forEach((p) => {
+          const uVal = q.userAnswer[p.left] || "-";
+          if (uVal === p.right) correctCount++;
+          userLines.push(`${p.left} → ${uVal}`);
+          keyLines.push(`${p.left} → ${p.right}`);
+        });
+        const fraction = correctCount / q.pairs.length;
+        return {
+          fraction,
+          isFullyCorrect: correctCount === q.pairs.length,
+          userSummary: userLines.join(" | "),
+          correctSummary: keyLines.join(" | ")
+        };
+      }
+
+      if (q.type === "dnd") {
+        let totalExpected = 0;
+        let correctCount = 0;
+        const userLines = [];
+        const keyLines = [];
+
+        q.buckets.forEach((b) => {
+          const placed = q.userAnswer[b.name] || [];
+          totalExpected += b.correctItems.length;
+
+          b.correctItems.forEach((expectedItem) => {
+            if (placed.includes(expectedItem)) correctCount++;
+          });
+
+          // Penalti kecil jika memasukkan kartu pengecoh ke kotak
+          const extraWrong = placed.filter((item) => !b.correctItems.includes(item)).length;
+          correctCount = Math.max(0, correctCount - extraWrong * 0.5);
+
+          userLines.push(`${b.name}: [${placed.join(", ") || "-"}]`);
+          keyLines.push(`${b.name}: [${b.correctItems.join(", ")}]`);
+        });
+
+        const fraction = Math.min(1, Math.max(0, correctCount / totalExpected));
+        return {
+          fraction,
+          isFullyCorrect: fraction === 1,
+          userSummary: userLines.join(" | "),
+          correctSummary: keyLines.join(" | ")
+        };
+      }
+
+      if (q.type === "order") {
+        let correctPositions = 0;
+        q.correctOrder.forEach((step, idx) => {
+          if (q.userAnswer[idx] === step) correctPositions++;
+        });
+        const fraction = correctPositions / q.correctOrder.length;
+        return {
+          fraction,
+          isFullyCorrect: correctPositions === q.correctOrder.length,
+          userSummary: q.userAnswer.map((s, i) => `${i + 1}. ${s}`).join(" → "),
+          correctSummary: q.correctOrder.map((s, i) => `${i + 1}. ${s}`).join(" → ")
+        };
+      }
+
+      return { fraction: 0, isFullyCorrect: false, userSummary: "-", correctSummary: "-" };
+    }
+
+    function evaluateQuizStage(stageId) {
+      const instance = gameState.quizInstances[stageId];
+      let earnedRaw = 0;
+      let fullyCorrectCount = 0;
+      const details = [];
+
+      instance.questions.forEach((q, idx) => {
+        const res = evaluateSingleQuestion(q);
+        earnedRaw += res.fraction;
+        if (res.isFullyCorrect) fullyCorrectCount++;
+        details.push({
+          number: idx + 1,
+          question: q.question,
+          explanation: q.explanation,
+          ...res
+        });
+      });
+
+      const stagePercentage = Math.round((earnedRaw / instance.questions.length) * 100);
+      return {
+        earnedRaw,
+        totalQuestions: instance.questions.length,
+        fullyCorrectCount,
+        stagePercentage,
+        details
+      };
+    }
+
+    function calculateOverallScore() {
+      const s3 = gameState.stageScores[3] || evaluateQuizStage(3);
+      const s5 = gameState.stageScores[5] || evaluateQuizStage(5);
+      const s7 = gameState.stageScores[7] || evaluateQuizStage(7);
+
+      const totalEarned = s3.earnedRaw + s5.earnedRaw + s7.earnedRaw;
+      const totalQuestions = s3.totalQuestions + s5.totalQuestions + s7.totalQuestions; // 30 soal
+      const finalScore = Math.round((totalEarned / totalQuestions) * 100);
+
+      gameState.finalScore = finalScore;
+      return { finalScore, s3, s5, s7 };
+    }
+
+    /**
+     * =========================================================================
+     * STAGE 8: NILAI AKHIR, UCAPAN SELAMAT, REKAP HASIL, SPREADSHEET & RETRY
+     * =========================================================================
+     */
+    function renderStage8Finish() {
+      // Tandai Stage 8 selesai di peta
+      if (!gameState.completedStages.includes(8)) {
+        gameState.completedStages.push(8);
+        renderStageMap();
+      }
+
+      const { finalScore, s3, s5, s7 } = calculateOverallScore();
+      const isPerfect = finalScore === 100;
+
+      const body = document.getElementById("modal-stage-body");
+      const footer = document.getElementById("modal-stage-footer");
+
+      const buildRecapSection = (stageNum, stageTitle, stageEval) => `
+        <div class="rounded-2xl bg-slate-900/75 border border-purple-400/30 overflow-hidden">
+          <div class="px-4 py-3 bg-purple-950/80 border-b border-purple-400/25 flex items-center justify-between">
+            <span class="font-bold text-amber-300 text-xs sm:text-sm">Stage ${stageNum} · ${stageTitle}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
+              stageEval.stagePercentage === 100
+                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"
+                : "bg-amber-500/20 text-amber-200 border border-amber-400/40"
+            }">
+              Skor Stage: ${stageEval.stagePercentage} (${stageEval.fullyCorrectCount}/${stageEval.totalQuestions} Tepat)
+            </span>
+          </div>
+          <div class="divide-y divide-slate-800/80">
+            ${stageEval.details
+              .map(
+                (d) => `
+                  <div class="p-3.5 text-xs space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <p class="font-bold text-slate-100">${d.number}. ${d.question}</p>
+                      <span class="shrink-0 px-2 py-0.5 rounded-md font-extrabold text-[11px] ${
+                        d.isFullyCorrect
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : d.fraction > 0
+                          ? "bg-amber-500/20 text-amber-300"
+                          : "bg-rose-500/20 text-rose-300"
+                      }">
+                        ${d.isFullyCorrect ? "✓ Benar" : d.fraction > 0 ? "◐ Sebagian" : "✕ Salah"}
+                      </span>
+                    </div>
+                    <p class="text-slate-300"><strong class="text-sky-300">Jawabanmu:</strong> ${d.userSummary}</p>
+                    ${
+                      !d.isFullyCorrect
+                        ? `<p class="text-emerald-300"><strong class="text-emerald-400">Kunci Jawaban:</strong> ${d.correctSummary}</p>`
+                        : ""
+                    }
+                    <p class="text-slate-400 italic">💡 ${d.explanation}</p>
+                  </div>
+                `
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+
+      body.innerHTML = `
+        <div class="space-y-5">
+          <!-- Banner Ucapan Selamat & Nilai Akhir -->
+          <div class="p-5 rounded-3xl bg-gradient-to-br from-purple-900/90 via-indigo-950 to-slate-950 border-2 ${
+            isPerfect ? "border-emerald-400" : "border-amber-400"
+          } shadow-xl flex flex-col md:flex-row items-center justify-between gap-5">
+            <div class="space-y-2 text-center md:text-left">
+              <span class="inline-block px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+                🏆 Misi Selesai!
+              </span>
+              <h3 class="font-fantasy text-xl sm:text-2xl font-black text-white">
+                Selamat, ${gameState.student.nama || "Petualang"}!
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-200 max-w-xl leading-relaxed">
+                Kamu telah berhasil menuntaskan seluruh perjalanan <strong>Informatics Quest</strong> dari Stage 1 hingga Stage 8.
+                ${
+                  isPerfect
+                    ? "Luar biasa! Kamu meraih nilai sempurna 100!"
+                    : "Periksa rekapan hasil kerjamu di bawah ini. Kamu dapat menekan tombol <strong>Ulangi Mengerjakan</strong> jika ingin meraih nilai 100."
+                }
+              </p>
+              <div class="flex flex-wrap justify-center md:justify-start gap-2 pt-1 text-[11px] text-slate-300">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700">Kelas: <strong class="text-white">${gameState.student.kelas || "-"}</strong></span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700">Keterangan: <strong class="text-white">${gameState.student.keterangan || "-"}</strong></span>
+              </div>
+            </div>
+
+            <!-- Lingkaran Nilai Akhir -->
+            <div class="shrink-0 flex flex-col items-center justify-center w-36 h-36 rounded-full bg-slate-950 border-4 ${
+              isPerfect ? "border-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.5)]" : "border-amber-400 shadow-[0_0_30px_rgba(251,191,36,0.45)]"
+            }">
+              <span class="text-[11px] uppercase tracking-widest font-bold text-slate-400">Nilai Akhir</span>
+              <span class="font-fantasy text-4xl sm:text-5xl font-black ${isPerfect ? "text-emerald-400" : "text-amber-300"}">
+                ${finalScore}
+              </span>
+              <span class="text-[10px] font-bold text-slate-400">dari 100</span>
+            </div>
+          </div>
+
+          <!-- Status Pengiriman ke Google Spreadsheet -->
+          <div class="p-3.5 rounded-2xl bg-slate-900/85 border border-sky-400/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+              <span id="sheet-status-icon" class="text-lg">⏳</span>
+              <div>
+                <p id="sheet-status-title" class="font-bold text-sky-300">Menyimpan hasil ke Google Spreadsheet...</p>
+                <p id="sheet-status-desc" class="text-[11px] text-slate-400">Data nama, kelas, keterangan, rincian stage, dan nilai akhir sedang dikirim.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                onclick="sendResultsToSpreadsheet()"
+                class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-bold transition cursor-pointer"
+              >
+                🔄 Kirim Ulang
+              </button>
+              <button
+                onclick="toggleAppsScriptGuide()"
+                class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition cursor-pointer"
+              >
+                ⚙️ Panduan Script
+              </button>
+            </div>
+          </div>
+
+          <!-- Panduan Setup Google Apps Script (Tersembunyi secara default) -->
+          <div id="apps-script-guide" class="hidden p-4 rounded-2xl bg-slate-950 border border-amber-400/40 text-xs space-y-2 text-slate-300">
+            <p class="font-bold text-amber-300">📋 Cara Menghubungkan ke Google Spreadsheet (Untuk Guru):</p>
+            <ol class="list-decimal list-inside space-y-1">
+              <li>Buka Google Sheets baru → klik menu <strong>Ekstensi (Extensions) → Apps Script</strong>.</li>
+              <li>Salin kode di bawah ini ke editor Apps Script, lalu klik <strong>Deploy → New deployment → Web app</strong> (akses: <em>Anyone</em>).</li>
+              <li>Salin URL Web App yang muncul dan tempelkan ke variabel <code class="text-amber-300">GOOGLE_SCRIPT_URL</code> di bagian atas kode HTML ini.</li>
+            </ol>
+            <pre class="p-3 rounded-xl bg-slate-900 text-emerald-300 overflow-x-auto text-[11px] select-all">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Waktu", "Nama Lengkap", "Kelas", "Keterangan", "Skor Stage 3", "Skor Stage 5", "Skor Stage 7", "Nilai Akhir"]);
+  }
+  sheet.appendRow([new Date(), data.nama, data.kelas, data.keterangan, data.skorStage3, data.skorStage5, data.skorStage7, data.nilaiAkhir]);
+  return ContentService.createTextOutput(JSON.stringify({ status: "success" })).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+          </div>
+
+          <!-- Rekapan Hasil Kerja Lengkap -->
+          <div class="space-y-3">
+            <h4 class="font-fantasy text-base sm:text-lg font-extrabold text-amber-300 flex items-center gap-2">
+              <span>📜</span>
+              <span>Rekapan Hasil Kerja</span>
+            </h4>
+            ${buildRecapSection(3, "Crack The Case (Berpikir Komputasional)", s3)}
+            ${buildRecapSection(5, "Prototype Showdown (Design Thinking)", s5)}
+            ${buildRecapSection(7, "Digital Guardians (Literasi Digital)", s7)}
+          </div>
+        </div>
+      `;
+
+      footer.innerHTML = `
+        <button
+          onclick="closeStageModal()"
+          class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold text-slate-200 cursor-pointer"
+        >
+          Lihat Peta Selesai
+        </button>
+
+        ${
+          !isPerfect
+            ? `
+              <button
+                onclick="retryStagesFromScratch()"
+                class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition cursor-pointer flex items-center gap-2"
+              >
+                <span>🔄 Ulangi Mengerjakan (Target Nilai 100)</span>
+              </button>
+            `
+            : `
+              <span class="px-4 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs sm:text-sm font-extrabold">
+                🌟 Nilai Sempurna 100 Tercapai!
+              </span>
+            `
+        }
+      `;
+
+      // Otomatis kirim hasil ke Google Spreadsheet saat Stage 8 terbuka
+      sendResultsToSpreadsheet();
+    }
+
+    function toggleAppsScriptGuide() {
+      const guide = document.getElementById("apps-script-guide");
+      guide.classList.toggle("hidden");
+    }
+
+    async function sendResultsToSpreadsheet() {
+      const iconEl = document.getElementById("sheet-status-icon");
+      const titleEl = document.getElementById("sheet-status-title");
+      const descEl = document.getElementById("sheet-status-desc");
+
+      const { finalScore, s3, s5, s7 } = calculateOverallScore();
+      const payload = {
+        waktu: new Date().toISOString(),
+        nama: gameState.student.nama,
+        kelas: gameState.student.kelas,
+        keterangan: gameState.student.keterangan,
+        skorStage3: s3.stagePercentage,
+        skorStage5: s5.stagePercentage,
+        skorStage7: s7.stagePercentage,
+        nilaiAkhir: finalScore
+      };
+
+      // Simpan cadangan ke localStorage browser
+      try {
+        localStorage.setItem("informatics_quest_last_result", JSON.stringify(payload));
+      } catch (e) {}
+
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("PASTE_YOUR_WEB_APP_URL_HERE")) {
+        if (iconEl) iconEl.textContent = "📋";
+        if (titleEl) titleEl.textContent = "Rekap Siap (URL Google Spreadsheet Belum Dipasang)";
+        if (descEl) descEl.textContent = "Klik 'Panduan Script' di kanan untuk menghubungkan URL Google Apps Script milik guru.";
+        return;
+      }
+
+      if (iconEl) iconEl.textContent = "⏳";
+      if (titleEl) titleEl.textContent = "Mengirim data ke Google Spreadsheet...";
+
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (iconEl) iconEl.textContent = "✅";
+        if (titleEl) titleEl.textContent = "Berhasil Tersimpan di Google Spreadsheet!";
+        if (descEl) descEl.textContent = `Nilai akhir (${finalScore}) atas nama ${payload.nama} telah direkam.`;
+        showToast("Hasil berhasil dikirim ke Spreadsheet!", "✅");
+      } catch (err) {
+        if (iconEl) iconEl.textContent = "⚠️";
+        if (titleEl) titleEl.textContent = "Gagal terhubung ke jaringan Spreadsheet";
+        if (descEl) descEl.textContent = "Periksa koneksi internetmu lalu klik tombol 'Kirim Ulang'.";
+        showToast("Gagal mengirim ke Spreadsheet, coba kirim ulang.", "⚠️");
+      }
+    }
+
+    /**
+     * =========================================================================
+     * ULANGI MENGERJAKAN (JIKA NILAI BELUM 100)
+     * =========================================================================
+     */
+    function retryStagesFromScratch() {
+      // Pertahankan identitas Stage 1 agar siswa tidak perlu mengetik ulang,
+      // lalu reset Stage 2 s.d. 8 sehingga bisa dikerjakan ulang dari Stage 2.
+      gameState.completedStages = [1];
+      gameState.unlockedStage = 2;
+      gameState.quizInstances = {};
+      gameState.stageScores = { 3: null, 5: null, 7: null };
+      gameState.materialReadCards = {
+        2: new Set([0]),
+        4: new Set([0]),
+        6: new Set([0])
+      };
+      gameState.finalScore = 0;
+
+      closeStageModal(true);
+      showToast("Misi direset! Silakan lanjutkan mulai dari Stage 2.", "🔄");
+    }
+
+    /**
+     * =========================================================================
+     * INISIALISASI SAAT HALAMAN DIMUAT
+     * =========================================================================
+     */
+    window.onload = function () {
+      initAudioSystem();
+      renderStageMap();
+    };
+  </script>
+</body>
+</html>
